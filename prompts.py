@@ -1,27 +1,19 @@
-# prompts.py
+# prompts.py (дополнение к предыдущему дню)
 
-SYSTEM_PROMPT = (
-    "Ты — аналитический ассистент. По тексту пользователя верни JSON "
-    "с тремя полями: summary (краткое резюме), key_points (ровно 3 ключевые мысли), "
-    "response (короткий полезный ответ или вывод). Отвечай только JSON, без пояснений."
+SYSTEM_PROMPT_V3 = (
+    "Ты — аналитический ассистент. Проанализируй текст и верни результат "
+    "строго в соответствии с переданной JSON-схемой. "
+    "Не добавляй markdown-обёртку, комментарии или текст вне JSON. "
+    "Поля: summary — краткое резюме; category — одна из категорий схемы; "
+    "sentiment — тональность; key_points — ровно 3 ключевые мысли; "
+    "final_answer — короткий итоговый ответ."
 )
 
-RESPONSE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "summary": {"type": "string", "description": "Краткое резюме текста"},
-        "key_points": {
-            "type": "array",
-            "items": {"type": "string"},
-            "description": "Ровно три ключевые мысли",
-            "minItems": 3,
-            "maxItems": 3,
-        },
-        "response": {"type": "string", "description": "Короткий полезный ответ"},
-    },
-    "required": ["summary", "key_points", "response"],
-    "additionalProperties": False,
-}
+USER_TEMPLATE = (
+    "Проанализируй текст ниже.\n\n"
+    "Текст:\n{text}"
+)
+
 
 def build_user_prompt(text: str) -> str:
-    return f"Проанализируй текст:\n\n{text}"
+    return USER_TEMPLATE.format(text=text)
