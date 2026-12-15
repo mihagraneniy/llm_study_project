@@ -1,0 +1,8 @@
+[
+  {"name": "текст вместо JSON", "raw": "Конечно! Вот краткий анализ текста: всё хорошо."},
+  {"name": "обрезанный JSON", "raw": "{\"summary\": \"Python стал быстрее\", \"category\": \"tech\""},
+  {"name": "пропущены поля", "raw": "{\"summary\": \"Python стал быстрее\", \"category\": \"tech\"}"},
+  {"name": "неправильный тип и значение", "raw": "{\"summary\": \"Python стал быстрее\", \"category\": \"sport\", \"sentiment\": \"positive\", \"key_points\": \"один пункт\", \"final_answer\": \"ок\"}"},
+  {"name": "пустой ответ", "raw": ""},
+  {"name": "валидный JSON в markdown-обёртке", "raw": "```json\n{\"summary\": \"Python стал быстрее\", \"category\": \"tech\", \"sentiment\": \"positive\", \"key_points\": [\"a\", \"b\", \"c\"], \"final_answer\": \"ок\"}\n```"}
+]
