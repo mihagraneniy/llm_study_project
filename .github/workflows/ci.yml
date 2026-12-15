@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Compile all modules
+        run: python -m compileall -q llm_pipeline demos tests
+
+      - name: Import all demos
+        run: python -c "import demos.day01_basic, demos.day02_prompt_experiment, demos.day03_structured_output, demos.day04_routing, demos.day05_chain"
+
+      - name: Run tests
+        run: python -m pytest -v
+
+      - name: Offline demo (day 3)
+        run: python -m demos.day03_structured_output --offline
