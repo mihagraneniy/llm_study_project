@@ -1,8 +1,6 @@
 """Классификация обращения и routing на промпт по категории: день 4."""
 from pydantic import BaseModel
 
-from llm_pipeline.client import chat_json
-from llm_pipeline.parsing import parse_model
 from llm_pipeline.prompts.routing import (
     ANSWER_LIMIT_PROMPT,
     CLASSIFICATION_SYSTEM_PROMPT,
@@ -10,6 +8,7 @@ from llm_pipeline.prompts.routing import (
     GENERATION_USER_TEMPLATE,
     ROUTING_PROMPTS,
 )
+from llm_pipeline.repair import call_validated
 from llm_pipeline.schemas import ClassificationResult, GeneratedResponse, RequestCategory
 
 
@@ -22,12 +21,11 @@ class RouteResult(BaseModel):
 
 def classify(text: str) -> ClassificationResult:
     """Шаг 1: категория и intent."""
-    raw = chat_json(
+    return call_validated(
         CLASSIFICATION_SYSTEM_PROMPT,
         CLASSIFICATION_USER_TEMPLATE.format(text=text),
         ClassificationResult,
     )
-    return parse_model(raw, ClassificationResult)
 
 
 def select_prompt(category: str) -> str:
@@ -37,14 +35,13 @@ def select_prompt(category: str) -> str:
 
 def generate_response(text: str, classification: ClassificationResult) -> GeneratedResponse:
     """Шаг 3: генерация ответа промптом, выбранным по категории."""
-    raw = chat_json(
+    return call_validated(
         select_prompt(classification.category),
         GENERATION_USER_TEMPLATE.format(
             text=text, category=classification.category, intent=classification.intent
         ),
         GeneratedResponse,
     )
-    return parse_model(raw, GeneratedResponse)
 
 
 def route(text: str) -> RouteResult:

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from llm_pipeline import chain
+from llm_pipeline import chain, repair
 from llm_pipeline.prompts.routing import ROUTING_PROMPTS
 from llm_pipeline.schemas import (
     ChainClassification,
@@ -63,7 +63,7 @@ def make_fake(checks: list[bool]):
 
 def test_steps_run_in_order_and_pass_context(monkeypatch):
     fake, calls = make_fake([True])
-    monkeypatch.setattr(chain, "chat_json", fake)
+    monkeypatch.setattr(repair, "chat_json", fake)
 
     result = chain.run_chain(TEXT)
 
@@ -80,6 +80,7 @@ def test_steps_run_in_order_and_pass_context(monkeypatch):
     # шаг 5 проверяет именно сгенерированный ответ и знает важные детали
     assert "ответ 1" in calls[4]["user"] and "списание дважды" in calls[4]["user"]
 
+    assert result.status == "ok"
     assert result.final_answer == "ответ 1"
     assert result.revisions == 0
     assert [t.step for t in result.trace] == [
@@ -89,7 +90,7 @@ def test_steps_run_in_order_and_pass_context(monkeypatch):
 
 def test_failed_check_triggers_one_revision(monkeypatch):
     fake, calls = make_fake([False, True])
-    monkeypatch.setattr(chain, "chat_json", fake)
+    monkeypatch.setattr(repair, "chat_json", fake)
 
     result = chain.run_chain(TEXT)
 
@@ -103,7 +104,7 @@ def test_failed_check_triggers_one_revision(monkeypatch):
 @pytest.mark.parametrize("checks", [[False, False]])
 def test_revisions_are_limited(monkeypatch, checks):
     fake, calls = make_fake(checks)
-    monkeypatch.setattr(chain, "chat_json", fake)
+    monkeypatch.setattr(repair, "chat_json", fake)
 
     result = chain.run_chain(TEXT)
 

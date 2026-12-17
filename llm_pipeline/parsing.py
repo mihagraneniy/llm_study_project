@@ -5,26 +5,11 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from llm_pipeline.errors import LLMOutputError
+
+__all__ = ["LLMOutputError", "parse_model", "strip_fence"]
+
 ModelT = TypeVar("ModelT", bound=BaseModel)
-
-
-class LLMOutputError(RuntimeError):
-    """Модель вернула ответ, не соответствующий ожидаемой схеме."""
-
-    def __init__(self, message: str, *, raw: str, reason: str, errors: list | None = None):
-        super().__init__(message)
-        self.raw = raw
-        self.reason = reason  # empty | json_decode | validation
-        self.errors = errors or []
-
-    def describe(self) -> str:
-        """Человекочитаемое описание ошибки для вывода в консоль."""
-        lines = [f"{self} (причина: {self.reason})"]
-        for err in self.errors:
-            loc = ".".join(str(part) for part in err.get("loc", [])) or "<корень>"
-            lines.append(f"  - {loc}: {err.get('msg')}")
-        lines.append(f"  Сырой ответ: {self.raw[:200]!r}")
-        return "\n".join(lines)
 
 
 def strip_fence(raw: str) -> str:

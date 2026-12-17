@@ -9,7 +9,9 @@ from collections import Counter
 
 from demos._common import header, load_data, save_json
 from llm_pipeline.analyzer import analyze_structured
-from llm_pipeline.parsing import LLMOutputError, parse_model
+from llm_pipeline.errors import LLMError, LLMOutputError
+from llm_pipeline.logging_config import setup_logging
+from llm_pipeline.parsing import parse_model
 from llm_pipeline.schemas import AnalysisResult
 
 SENTIMENT_ICON = {"positive": "(+)", "neutral": "(=)", "negative": "(-)"}
@@ -36,7 +38,7 @@ def run_live() -> None:
         print(text)
         try:
             analysis = analyze_structured(text)
-        except LLMOutputError as exc:
+        except LLMError as exc:
             failed += 1
             print(f"ОШИБКА: {exc.describe()}")
             continue
@@ -62,6 +64,7 @@ def run_live() -> None:
 
 
 def main() -> None:
+    setup_logging()
     check_broken_responses()
     if "--offline" not in sys.argv:
         run_live()

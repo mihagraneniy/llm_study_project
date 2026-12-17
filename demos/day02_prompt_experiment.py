@@ -8,7 +8,8 @@ import time
 
 from demos._common import OUTPUT_DIR, header, load_data
 from llm_pipeline.analyzer import analyze_basic
-from llm_pipeline.parsing import LLMOutputError
+from llm_pipeline.errors import LLMError
+from llm_pipeline.logging_config import setup_logging
 from llm_pipeline.prompts.analysis import SYSTEM_PROMPTS
 from llm_pipeline.schemas import ANSWER_MAX_LEN, SUMMARY_MAX_LEN, BasicAnalysis
 
@@ -55,6 +56,7 @@ def print_summary(rows: list[dict]) -> None:
 
 
 def main() -> None:
+    setup_logging()
     texts = load_data("articles.json")
     rows = []
 
@@ -65,8 +67,8 @@ def main() -> None:
             started = time.perf_counter()
             try:
                 result = analyze_basic(text, prompt_key=prompt_key)
-            except LLMOutputError as exc:
-                row["error"] = f"{exc.reason}: {exc}"
+            except LLMError as exc:
+                row["error"] = f"{getattr(exc, 'reason', type(exc).__name__)}: {exc}"
                 print(f"  Текст {idx}: ОШИБКА — {row['error']}")
             else:
                 row["elapsed_sec"] = round(time.perf_counter() - started, 3)

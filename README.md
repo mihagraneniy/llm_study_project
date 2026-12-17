@@ -15,11 +15,18 @@ llm_pipeline/            # пакет с логикой пайплайна
   schemas.py             # Pydantic-схемы ответов
   analyzer.py            # дни 1–3: анализ текста
   router.py              # день 4: классификация и routing
-  chain.py               # день 5: многошаговая цепочка с self-check
+  chain.py               # дни 5–6: цепочка с self-check и режимом degraded
+  errors.py              # исключения: LLMError и наследники
+  retry.py               # день 6: повтор при временных ошибках API
+  repair.py              # день 6: валидация + fallback-промпт для починки ответа
+  guards.py              # день 6: ограничения на входной текст
+  logging_config.py      # день 6: единая настройка логов
+  fakes.py               # поддельный API для офлайн-демо и тестов
   prompts/
     analysis.py          # промпты дней 1–3, варианты для эксперимента
-    routing.py           # промпты классификации и ответов по категориям
+    routing.py           # промпты классификации, ответов по категориям, шаблоны-заглушки
     chain.py             # промпты шагов цепочки
+    repair.py            # fallback-промпт для починки ответа
 demos/                   # запускаемые демо по дням
 data/                    # входные тексты для демо
 outputs/                 # результаты запусков (примеры уже сохранены)
@@ -59,6 +66,7 @@ Copy-Item .env.example .env
 | 3 | `python -m demos.day03_structured_output --offline` | только разбор сломанных ответов, без API | — |
 | 4 | `python -m demos.day04_routing` | категория + intent, разный промпт ответа на каждую категорию | `outputs/day04_results.json` |
 | 5 | `python -m demos.day05_chain` | цепочка extract → classify → fields → answer → self-check, трассировка шагов | `outputs/day05_results.json` |
+| 6 | `python -m demos.day06_failures` | 11 сценариев сбоев без API: retry, repair, degraded, failed | вывод в консоль, код выхода 1 при несовпадении |
 
 ## Тесты
 
@@ -77,7 +85,7 @@ python -m pytest
 - [x] День 3 — structured output и валидация
 - [x] День 4 — классификация и routing
 - [x] День 5 — multi-step chain
-- [ ] День 6 — retry, fallback, logging
+- [x] День 6 — retry, fallback, logging
 - [ ] День 7 — финализация
 
 ## Как устроена цепочка (день 5)
@@ -93,3 +101,25 @@ python -m pytest
 ```
 
 `python -m demos.day05_chain --limit 2 --verbose` показывает лог каждого вызова с временем и JSON-результатом.
+
+## Надёжность (день 6)
+
+| Сбой | Что происходит |
+|---|---|
+| Обрыв связи, таймаут, HTTP 429 / 5xx | повтор до 3 раз с паузой 1 → 2 с (`retry.py`) |
+| HTTP 400 / 401 / 403 | без повторов: понятная ошибка `LLMAPIError` |
+| Пустой ответ, не JSON, нет полей, неверный тип, слишком длинно | один повторный запрос с описанием, что исправить (`repair.py`) |
+| Шаг цепочки не удался окончательно | запасное значение, статус `degraded` (см. таблицу ниже) |
+| Пустой вход / вход длиннее 4000 символов | отклоняется до вызова API / обрезается с предупреждением |
+
+| Упавший шаг | Поведение | Статус |
+|---|---|---|
+| extract | дальше идти не на чем, ответ-заглушка `FAILED_ANSWER` | `failed` |
+| classify | категория `general_question` | `degraded` |
+| fields | цепочка идёт без карточки | `degraded` |
+| answer | шаблонный ответ категории из `FALLBACK_ANSWERS` | `degraded` |
+| self-check | ответ отдаётся с пометкой «не проверен» | `degraded` |
+
+`run_chain` никогда не бросает исключений: в результате всегда есть `status`, `final_answer`, `errors` и `warnings`.
+Логи: `WARNING` (повторы, починки) видны всегда, `INFO` (каждый шаг) — с флагом `--verbose`.
+Настройки повторов и таймаута — в `.env.example`.

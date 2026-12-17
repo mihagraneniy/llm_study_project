@@ -4,7 +4,7 @@ from typing import get_args
 
 import pytest
 
-from llm_pipeline import router
+from llm_pipeline import repair, router
 from llm_pipeline.prompts.routing import ROUTING_PROMPTS
 from llm_pipeline.schemas import ClassificationResult, RequestCategory
 
@@ -23,7 +23,7 @@ def test_route_uses_prompt_of_detected_category(monkeypatch, category):
             return json.dumps({"category": category, "intent": "test"})
         return json.dumps({"response": f"ответ для {category}"})
 
-    monkeypatch.setattr(router, "chat_json", fake_chat_json)
+    monkeypatch.setattr(repair, "chat_json", fake_chat_json)
     result = router.route("любой текст")
 
     assert result.category == category

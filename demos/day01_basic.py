@@ -4,11 +4,13 @@
 """
 from demos._common import header, load_data, save_json
 from llm_pipeline.analyzer import analyze_basic
-from llm_pipeline.parsing import LLMOutputError
+from llm_pipeline.errors import LLMError
+from llm_pipeline.logging_config import setup_logging
 from llm_pipeline.prompts.analysis import BEST_PROMPT_KEY
 
 
 def main() -> None:
+    setup_logging()
     texts = load_data("articles.json")
     results = []
 
@@ -17,7 +19,7 @@ def main() -> None:
         print(text)
         try:
             analysis = analyze_basic(text, prompt_key=BEST_PROMPT_KEY)
-        except LLMOutputError as exc:
+        except LLMError as exc:
             print(f"ОШИБКА: {exc.describe()}")
             continue
 

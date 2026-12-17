@@ -14,6 +14,7 @@ class Settings:
     model: str
     base_url: str
     verify_ssl_certs: bool
+    timeout: float
 
 
 def get_settings() -> Settings:
@@ -31,4 +32,5 @@ def get_settings() -> Settings:
         # Сертификаты Минцифры обычно не установлены в системе,
         # поэтому по умолчанию проверка отключена. Включается GIGACHAT_VERIFY_SSL=1.
         verify_ssl_certs=os.getenv("GIGACHAT_VERIFY_SSL", "0") == "1",
+        timeout=float(os.getenv("GIGACHAT_TIMEOUT", "30")),
     )

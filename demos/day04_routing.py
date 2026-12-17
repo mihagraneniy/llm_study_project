@@ -5,11 +5,13 @@
 from collections import Counter
 
 from demos._common import header, load_data, save_json
-from llm_pipeline.parsing import LLMOutputError
+from llm_pipeline.errors import LLMError
+from llm_pipeline.logging_config import setup_logging
 from llm_pipeline.router import route
 
 
 def main() -> None:
+    setup_logging()
     cases = load_data("requests.json")
     results = []
 
@@ -20,7 +22,7 @@ def main() -> None:
         print(f"Ожидаемая категория: {expected}")
         try:
             out = route(text)
-        except LLMOutputError as exc:
+        except LLMError as exc:
             print(f"ОШИБКА: {exc.describe()}")
             continue
 

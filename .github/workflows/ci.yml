@@ -28,10 +28,13 @@ jobs:
         run: python -m compileall -q llm_pipeline demos tests
 
       - name: Import all demos
-        run: python -c "import demos.day01_basic, demos.day02_prompt_experiment, demos.day03_structured_output, demos.day04_routing, demos.day05_chain"
+        run: python -c "import demos.day01_basic, demos.day02_prompt_experiment, demos.day03_structured_output, demos.day04_routing, demos.day05_chain, demos.day06_failures"
 
       - name: Run tests
         run: python -m pytest -v
 
       - name: Offline demo (day 3)
         run: python -m demos.day03_structured_output --offline
+
+      - name: Failure scenarios demo (day 6)
+        run: python -m demos.day06_failures
