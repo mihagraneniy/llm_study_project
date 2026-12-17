@@ -36,7 +36,7 @@ jobs:
         run: python -m compileall -q llm_pipeline demos tests
 
       - name: Import all demos
-        run: python -c "import demos.day01_basic, demos.day02_prompt_experiment, demos.day03_structured_output, demos.day04_routing, demos.day05_chain, demos.day06_failures"
+        run: python -c "import demos.day01_basic, demos.day02_prompt_experiment, demos.day03_structured_output, demos.day04_routing, demos.day05_chain, demos.day06_failures, llm_pipeline.cli"
 
       - name: Run tests with coverage
         run: >
@@ -73,3 +73,46 @@ jobs:
 
       - name: Failure scenarios demo (day 6)
         run: python -m demos.day06_failures
+
+      - name: CLI smoke test (offline)
+        run: python -m llm_pipeline --offline -f examples --save reports/cli_offline.json
+
+  quickstart:
+    # Проверка, что проект ставится и запускается с нуля строго по README.
+    name: Установка с нуля (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      # Консоль Windows-раннера в кодировке cp1252: без этого print кириллицы в pipe падает.
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Quick start (Windows, PowerShell)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv\Scripts\Activate.ps1
+          pip install -r requirements.txt
+          Copy-Item .env.example .env
+          python -m llm_pipeline --offline -f examples
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m demos.day06_failures
+
+      - name: Quick start (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.txt
+          cp .env.example .env
+          python -m llm_pipeline --offline -f examples
+          python -m demos.day06_failures

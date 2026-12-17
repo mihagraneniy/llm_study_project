@@ -1,7 +1,7 @@
 [project]
 name = "llm-study-project"
-version = "0.4.0"
-description = "Учебный LLM-пайплайн обработки текста на GigaChat"
+version = "1.0.0"
+description = "Анализатор обращений на GigaChat: классификация, structured JSON, ответ по категории, самопроверка"
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]

@@ -9,39 +9,9 @@ import argparse
 from collections import Counter
 
 from demos._common import header, load_data, save_json
-from llm_pipeline.chain import ChainResult, run_chain
+from llm_pipeline.chain import run_chain
 from llm_pipeline.logging_config import setup_logging
-
-
-def print_trace(result: ChainResult) -> None:
-    m, c, f, s = result.meaning, result.classification, result.structured_fields, result.self_check
-    if m:
-        print(f"[1 extract]   тема: {m.main_topic}")
-        print(f"              цель: {m.user_goal}; эмоция: {m.emotion}")
-        print(f"              детали: {'; '.join(m.important_details) or '-'}")
-    if c:
-        print(f"[2 classify]  {c.category} / {c.intent}")
-        print(f"              почему: {c.reason}")
-    if f:
-        print(f"[3 fields]    {f.sentiment}, срочность {f.urgency}: {f.summary}")
-        for point in f.key_points:
-            print(f"              - {point}")
-        print(f"              действия: {'; '.join(f.required_actions)}")
-    print(f"[4 answer]    {result.final_answer}")
-    if s:
-        status = "PASS" if s.passed else "FAIL"
-        print(f"[5 check]     {status} (перегенераций: {result.revisions}) — {s.comment}")
-        for item in s.contradictions:
-            print(f"              противоречие: {item}")
-        for item in s.missing_details:
-            print(f"              потеряно: {item}")
-    print(f"СТАТУС: {result.status}")
-    for item in result.warnings:
-        print(f"  предупреждение: {item}")
-    for item in result.errors:
-        print(f"  ошибка: {item}")
-    total = sum(t.elapsed_sec for t in result.trace)
-    print(f"  шагов: {len(result.trace)}, время: {total:.1f} с")
+from llm_pipeline.report import format_result
 
 
 def main() -> None:
@@ -58,7 +28,7 @@ def main() -> None:
         header(f"Пример {idx}")
         print(f"Текст: {case['text']}")
         result = run_chain(case["text"])
-        print_trace(result)
+        print(format_result(result))
         category = result.classification.category if result.classification else None
         results.append({
             "text_id": idx,
