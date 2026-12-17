@@ -76,7 +76,29 @@ Copy-Item .env.example .env
 python -m pytest
 ```
 
-Те же проверки запускаются в GitHub Actions на каждый push в master и на каждый pull request (`.github/workflows/ci.yml`).
+С покрытием и HTML-отчётом (откройте `htmlcov\index.html`):
+
+```powershell
+python -m pytest --cov --cov-report=term-missing --cov-report=html
+```
+
+Покрытие считается по пакету `llm_pipeline`; ниже 75% тесты считаются упавшими (`[tool.coverage]` в `pyproject.toml`).
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) на каждый push в master и на каждый pull request, Python 3.10 и 3.12:
+
+1. компиляция и импорт всех модулей и демо;
+2. `pytest` с покрытием и порогом 75%;
+3. офлайн-демо дня 3 и сценарии сбоев дня 6.
+
+Где смотреть результаты:
+
+| Что | Где |
+|---|---|
+| Таблица покрытия по файлам | страница запуска в Actions → Summary |
+| Отчёт по тестам (сколько прошло / упало / пропущено) | проверка «Отчёт по тестам» у коммита, в PR — комментарий |
+| HTML-отчёт покрытия, `junit.xml`, `coverage.xml` | артефакт `test-reports-py3.x` на странице запуска (хранится 14 дней) |
 
 ## Прогресс
 

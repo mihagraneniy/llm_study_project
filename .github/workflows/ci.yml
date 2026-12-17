@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+  checks: write          # отчёт по тестам как отдельная проверка (check run)
+  pull-requests: write   # комментарий с результатами тестов в pull request
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,6 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.12"]
+    env:
+      # Отчёты публикуем с одной версии Python, чтобы не дублировать.
+      PUBLISH_REPORTS: ${{ matrix.python-version == '3.12' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,8 +38,35 @@ jobs:
       - name: Import all demos
         run: python -c "import demos.day01_basic, demos.day02_prompt_experiment, demos.day03_structured_output, demos.day04_routing, demos.day05_chain, demos.day06_failures"
 
-      - name: Run tests
-        run: python -m pytest -v
+      - name: Run tests with coverage
+        run: >
+          python -m pytest -v
+          --junitxml=reports/junit.xml
+          --cov --cov-report=term-missing
+          --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/htmlcov
+
+      - name: Coverage summary
+        if: always() && env.PUBLISH_REPORTS == 'true' && hashFiles('.coverage') != ''
+        run: |
+          echo "## Покрытие кода тестами (Python ${{ matrix.python-version }})" >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Publish test report
+        if: always() && env.PUBLISH_REPORTS == 'true' && hashFiles('reports/junit.xml') != ''
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: reports/junit.xml
+          check_name: Отчёт по тестам
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-py${{ matrix.python-version }}
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Offline demo (day 3)
         run: python -m demos.day03_structured_output --offline

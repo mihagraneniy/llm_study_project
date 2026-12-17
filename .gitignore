@@ -19,3 +19,10 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Test reports
+reports/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
